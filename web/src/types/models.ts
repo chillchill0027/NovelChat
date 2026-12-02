@@ -7,6 +7,26 @@ export type LengthPreference = 'short' | 'standard' | 'detailed';
 export type CreativityLevel = 'steady' | 'balanced' | 'vivid';
 export type NarrationPov = 'third_limited' | 'second';
 
+export type ThemePresetId =
+  | 'midnight_ink'
+  | 'warm_paper'
+  | 'google_daylight'
+  | 'forest_slate'
+  | 'cinnabar_scroll'
+  | 'custom';
+
+export type CustomThemeMode = 'dark' | 'light' | 'system';
+export type ReadingFont = 'sans' | 'serif';
+export type ReadingSize = 'compact' | 'standard' | 'comfortable';
+
+export interface AppearanceSettings {
+  preset: ThemePresetId;
+  custom_seed: string;
+  custom_mode: CustomThemeMode;
+  reading_font: ReadingFont;
+  reading_size: ReadingSize;
+}
+
 export type AiCallStage =
   | 'story_import'
   | 'character_setup'
@@ -46,6 +66,7 @@ export interface AppSettings {
   stage_routes: ApiStageRoutes;
   default_length: LengthPreference;
   creativity: CreativityLevel;
+  appearance: AppearanceSettings;
   setup_completed: boolean;
 }
 

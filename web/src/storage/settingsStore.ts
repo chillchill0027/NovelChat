@@ -1,5 +1,11 @@
 import { DEFAULT_API_BASE_URL, DEFAULT_MODEL, normalizeBaseUrl } from '../domain/apiEndpoint';
-import type { AiCallStage, ApiProfile, AppSettings } from '../types/models';
+import {
+  defaultAppearance,
+  normalizeHexColor,
+  readCachedAppearance,
+  writeCachedAppearance,
+} from '../domain/theme';
+import type { AiCallStage, ApiProfile, AppearanceSettings, AppSettings } from '../types/models';
 import { idbGet, idbPut, STORE_KV } from './db';
 
 const SETTINGS_KEY = 'app_settings_v2';
@@ -14,6 +20,7 @@ export function defaultSettings(): AppSettings {
     stage_routes: {},
     default_length: 'standard',
     creativity: 'balanced',
+    appearance: readCachedAppearance(),
     setup_completed: false,
   };
 }
@@ -22,22 +29,36 @@ export async function loadSettings(): Promise<AppSettings> {
   const saved = await idbGet<Partial<AppSettings>>(STORE_KV, SETTINGS_KEY);
   const base = defaultSettings();
   if (!saved) return base;
+  const appearance: AppearanceSettings = {
+    ...defaultAppearance(),
+    ...(saved.appearance ?? {}),
+    custom_seed: normalizeHexColor(saved.appearance?.custom_seed ?? base.appearance.custom_seed),
+  };
+  writeCachedAppearance(appearance);
   return {
     ...base,
     ...saved,
+    appearance,
     profiles: Array.isArray(saved.profiles) ? saved.profiles : [],
     stage_routes: saved.stage_routes ?? {},
   };
 }
 
 export async function saveSettings(next: AppSettings): Promise<AppSettings> {
+  const appearance: AppearanceSettings = {
+    ...defaultAppearance(),
+    ...(next.appearance ?? {}),
+    custom_seed: normalizeHexColor(next.appearance?.custom_seed ?? '#1A73E8'),
+  };
   const normalized: AppSettings = {
     ...next,
     api_base_url: normalizeBaseUrl(next.api_base_url) || DEFAULT_API_BASE_URL,
     api_key: next.api_key.trim(),
     model: next.model.trim() || DEFAULT_MODEL,
     current_profile_name: next.current_profile_name.trim(),
+    appearance,
   };
+  writeCachedAppearance(appearance);
   await idbPut(STORE_KV, normalized, SETTINGS_KEY);
   return normalized;
 }

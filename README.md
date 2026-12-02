@@ -2,10 +2,17 @@
 
 AI 驱动的互动叙事引擎。提供 **Android 原生应用** 与 **纯静态 Web / PWA 网页版**（零后端，手机/平板可添加到主屏幕全屏游玩）。
 
-当前版本：`2.1.1`
+当前版本：`2.2.0`
 
 - **网页版在线访问（GitHub Pages）**：https://chillchill0027.github.io/NovelChat/
 - **Android 最新安装包（Releases）**：https://github.com/chillchill0027/NovelChat/releases/latest
+
+## v2.2.0 外观与交互升级（Android & Web 双端同步）
+
+- **5 套精选配色主题**：`墨夜暖灯`（OLED 暗色书房）、`宣纸日光`（Apple Books 暖白护眼）、`晴空纯净`（Google M3 浅色）、`松烟青墨`（暗色翡翠松林）、`朱砂古卷`（宋刻古籍宣纸），双端即时切换且自动适配状态栏深浅图标。
+- **Chrome 风格自定义主题工坊**：支持任选浅色 / 深色 / 跟随系统模式，提供 12 枚精选种子色点、连续色相/饱和度取色与 Hex 色值输入，按 Material You 算法自动衍生整套和谐背景、卡片、容器与对比文字色阶。
+- **Apple Books 风格阅读排版**：支持「无衬线现代 / 宋体书卷风」字体切换与「紧凑 / 标准 / 舒适」三档字号行距，并提供实时正文预览。
+- **沉浸阅读与浏览体验优化**：故事库升级主推英雄卡片，移动端阅读页场景胶囊默认精简为单行，世界书与角色列表新增即时搜索栏与「在场角色」快速筛选。
 
 ## 网页版（纯静态 Web / PWA）
 
@@ -51,6 +58,7 @@ APK 生成位置: `app/build/outputs/apk/debug/app-debug.apk`
 
 高级接入支持从文件、剪贴板或内置模板导入版本化 JSON。世界规则、角色长期动机、初始身心状态、物品、世界书关系和开局现场都会结构化保存。`world_setting.character_fields` 可定义整张角色卡：内置字段可重命名、改范围和显示位置，也可新增任意字段；初始值写入 `custom_attributes`，后续按 `dynamic`、`event`、`manual` 规则随剧情刷新。接入材料：
 
+- [`docs/JSON_IMPORT_AUTHORING_SPEC.md`](docs/JSON_IMPORT_AUTHORING_SPEC.md)：从零编写高级 JSON 导入文件的完整写作规范（含校验规则、最小骨架与自检清单）
 - [`docs/ADVANCED_STORY_IMPORT_GUIDE.md`](docs/ADVANCED_STORY_IMPORT_GUIDE.md)：完整操作与字段指南
 - [`docs/advanced_story_import_shendiao_v1.json`](docs/advanced_story_import_shendiao_v1.json)：唯一内置默认史诗剧本《神雕侠侣 · 终南烟雨》（扮演杨过，含 24 位经典实名角色、42 条世界书与「三度引流 + 自创江湖 + 八大年表自演」机制）
 - [`docs/advanced_story_import_v1.schema.json`](docs/advanced_story_import_v1.schema.json)：机器可读 JSON Schema

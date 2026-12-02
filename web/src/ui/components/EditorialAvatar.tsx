@@ -22,7 +22,7 @@ export function EditorialAvatar({ name, size = 38, className = '' }: EditorialAv
         backgroundColor: palette.bg,
         color: palette.fg,
         fontSize,
-        border: `1px solid ${palette.fg}22`,
+        border: '1px solid color-mix(in srgb, currentColor 16%, transparent)',
       }}
       aria-hidden="true"
     >

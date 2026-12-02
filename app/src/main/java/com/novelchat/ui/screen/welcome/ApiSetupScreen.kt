@@ -78,6 +78,7 @@ import com.novelchat.data.remote.AiCallStage
 import com.novelchat.data.remote.model.ApiProfile
 import com.novelchat.ui.theme.AmberContainer
 import com.novelchat.ui.theme.AmberPrimary
+import com.novelchat.ui.theme.AppearanceControls
 import com.novelchat.ui.theme.CenteredAdaptiveBox
 import com.novelchat.ui.theme.CvRed
 import com.novelchat.ui.theme.ErrorContainer
@@ -85,6 +86,8 @@ import com.novelchat.ui.theme.Hairline
 import com.novelchat.ui.theme.InkMuted
 import com.novelchat.ui.theme.InkPrimary
 import com.novelchat.ui.theme.InkSecondary
+import com.novelchat.ui.theme.LocalAppearanceController
+import com.novelchat.ui.theme.LocalAppearancePreferences
 import com.novelchat.ui.theme.NovelFieldShape
 import com.novelchat.ui.theme.ObsidianCanvas
 import com.novelchat.ui.theme.OnAmberContainer
@@ -126,6 +129,8 @@ fun ApiSetupScreen(
         state.apiStageRoutes.profileName(it.stage).isNotBlank()
     }
     val adaptive = rememberAdaptiveSpec()
+    val appearance = LocalAppearancePreferences.current
+    val appearanceController = LocalAppearanceController.current
 
     BackHandler(enabled = isConnectionBusy) {}
 
@@ -460,6 +465,28 @@ fun ApiSetupScreen(
             }
         }
 
+        val appearanceSettingsCard: @Composable () -> Unit = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = SurfaceBase,
+                border = BorderStroke(1.dp, Hairline.copy(alpha = 0.6f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SectionOverline("外观与主题配色")
+                    AppearanceControls(
+                        appearance = appearance,
+                        onUpdate = appearanceController.onUpdate
+                    )
+                }
+            }
+        }
+
         val continueAction: @Composable () -> Unit = {
             PrimaryPillButton(
                 onClick = { viewModel.continueWithCurrentConfig(onNext) },
@@ -502,6 +529,7 @@ fun ApiSetupScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         endpointFormCard()
+                        appearanceSettingsCard()
                     }
                     Column(
                         modifier = Modifier.weight(0.9f),
@@ -533,6 +561,7 @@ fun ApiSetupScreen(
                         onLengthSelected = viewModel::setNarrationLength,
                         onCreativitySelected = viewModel::setNarrationCreativity
                     )
+                    appearanceSettingsCard()
                     Spacer(Modifier.height(4.dp))
                     continueAction()
                     Spacer(Modifier.height(16.dp))

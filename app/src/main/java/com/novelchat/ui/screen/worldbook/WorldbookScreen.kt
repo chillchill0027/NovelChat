@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -111,6 +112,7 @@ fun WorldbookScreen(
     var showEditor by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<WorldbookEntry?>(null) }
     var selectedTypeFilter by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isMutating by viewModel.isMutating.collectAsState()
@@ -184,6 +186,42 @@ fun WorldbookScreen(
                 .padding(padding)
         ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            // Search pill bar
+            if (entries.isNotEmpty()) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = adaptive.horizontalPadding)
+                        .padding(top = 4.dp, bottom = 6.dp),
+                    placeholder = { Text("搜索名称、描述或关键词...", fontSize = 14.sp) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = InkMuted,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
+                    trailingIcon = if (searchQuery.isNotBlank()) {
+                        {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "清空搜索",
+                                    tint = InkMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    shape = CircleShape,
+                    colors = novelTextFieldColors(containerColor = SurfaceLow)
+                )
+            }
+
             // Horizontal category filter pills
             if (entries.isNotEmpty()) {
                 val presentTypes = worldbookTypes.filter { (type, _) ->
@@ -194,7 +232,7 @@ fun WorldbookScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = adaptive.horizontalPadding, vertical = 6.dp),
+                            .padding(horizontal = adaptive.horizontalPadding, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CategoryFilterPill(
@@ -216,14 +254,32 @@ fun WorldbookScreen(
                 }
             }
 
-            val visibleEntries = if (selectedTypeFilter == null) {
-                entries
-            } else {
-                entries.filter { it.type == selectedTypeFilter }
+            val trimmedQuery = searchQuery.trim().lowercase()
+            val visibleEntries = entries.filter { entry ->
+                val matchesType = selectedTypeFilter == null || entry.type == selectedTypeFilter
+                val matchesQuery = trimmedQuery.isEmpty() ||
+                    entry.name.lowercase().contains(trimmedQuery) ||
+                    entry.description.lowercase().contains(trimmedQuery) ||
+                    entry.status.lowercase().contains(trimmedQuery) ||
+                    entry.keywords.any { it.lowercase().contains(trimmedQuery) }
+                matchesType && matchesQuery
             }
             val columns = adaptive.denseGridColumns
 
-            LazyColumn(
+            if (entries.isNotEmpty() && visibleEntries.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = adaptive.horizontalPadding, vertical = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "未找到匹配“$searchQuery”的世界书条目",
+                        color = InkSecondary,
+                        fontSize = 14.sp
+                    )
+                }
+            } else LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = adaptive.horizontalPadding),
@@ -454,6 +510,7 @@ private fun CategoryFilterPill(
     }
 }
 
+@Composable
 private fun worldbookCategoryStyle(type: String): Triple<ImageVector, Color, Color> = when (type) {
     "location" -> Triple(Icons.Default.Place, AmberContainer, AmberPrimary)
     "organization" -> Triple(Icons.Default.Group, MistContainer, MistSecondary)
@@ -472,7 +529,7 @@ private fun WorldbookCard(entry: WorldbookEntry, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = SurfaceBase,
-        border = BorderStroke(1.dp, Hairline)
+        border = BorderStroke(1.dp, Hairline.copy(alpha = 0.55f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

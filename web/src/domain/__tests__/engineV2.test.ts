@@ -12,6 +12,14 @@ import { cleanNarrativeText } from '../engine/narrativeCleaner';
 import { evaluateNarrativeGuard } from '../engine/narrativeGuard';
 import { applyStateDelta } from '../engine/stateDeltaApplier';
 import { parseAdvancedStoryJson } from '../storyImport';
+import {
+  CHROME_CUSTOM_SEEDS,
+  THEME_PRESETS,
+  defaultAppearance,
+  deriveCustomPalette,
+  normalizeHexColor,
+  resolvePalette,
+} from '../theme';
 import { matchWorldbook } from '../worldbookMatcher';
 import { clearMemoryDbForTests } from '../../storage/db';
 import {
@@ -203,5 +211,49 @@ describe('Repository Checkpoints, Rollback & Backup Export/Import', () => {
 
     const fetched = await getStory(story.id);
     expect(fetched?.narratives).toHaveLength(0);
+  });
+});
+
+describe('Theme Catalog & Chrome-style Custom Color Derivation', () => {
+  it('exposes 5 curated presets and 12 quick custom seeds', () => {
+    expect(THEME_PRESETS.map((p) => p.id)).toEqual([
+      'midnight_ink',
+      'warm_paper',
+      'google_daylight',
+      'forest_slate',
+      'cinnabar_scroll',
+    ]);
+    expect(CHROME_CUSTOM_SEEDS).toHaveLength(12);
+    expect(defaultAppearance().preset).toBe('midnight_ink');
+  });
+
+  it('normalizes 3-digit, 6-digit, and invalid hex colors safely', () => {
+    expect(normalizeHexColor('#abc')).toBe('#AABBCC');
+    expect(normalizeHexColor('1a73e8')).toBe('#1A73E8');
+    expect(normalizeHexColor('not-a-color')).toBe('#1A73E8');
+  });
+
+  it('derives distinct accessible dark and light custom palettes from any seed color', () => {
+    const dark = deriveCustomPalette('#6750A4', true);
+    const light = deriveCustomPalette('#6750A4', false);
+    expect(dark.isDark).toBe(true);
+    expect(light.isDark).toBe(false);
+    expect(dark.canvas).not.toBe(light.canvas);
+    expect(dark.primary).toMatch(/^#[0-9A-F]{6}$/);
+    expect(light.primary).toMatch(/^#[0-9A-F]{6}$/);
+    expect(light.onPrimary).toBe('#FFFFFF');
+
+    const resolvedSystem = resolvePalette(
+      {
+        preset: 'custom',
+        custom_seed: '#00897B',
+        custom_mode: 'system',
+        reading_font: 'serif',
+        reading_size: 'comfortable',
+      },
+      false,
+    );
+    expect(resolvedSystem.isDark).toBe(false);
+    expect(resolvedSystem.id).toBe('custom');
   });
 });

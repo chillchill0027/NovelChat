@@ -277,30 +277,30 @@ const NEUTRAL_KEYS = new Set(['age', 'level', 'charm', 'action_skill', 'willpowe
 
 export function fieldValueColor(field: CharacterFieldDefinition, rawValue: string): string {
   if (field.key === 'stress') {
-    if (rawValue.includes('极高') || rawValue.includes('崩溃')) return '#F07B84';
-    if (rawValue.includes('高')) return '#EE9F62';
-    if (rawValue.includes('中')) return '#EAC86B';
-    return '#6ED49B';
+    if (rawValue.includes('极高') || rawValue.includes('崩溃')) return 'var(--nc-cv-red)';
+    if (rawValue.includes('高')) return 'var(--nc-cv-orange)';
+    if (rawValue.includes('中')) return 'var(--nc-cv-yellow)';
+    return 'var(--nc-cv-green)';
   }
   if (field.value_type !== 'number' || NEUTRAL_KEYS.has(field.key)) {
-    return '#ECEAE4';
+    return 'var(--nc-ink)';
   }
   const num = Number.parseFloat(rawValue);
-  if (!Number.isFinite(num)) return '#ECEAE4';
+  if (!Number.isFinite(num)) return 'var(--nc-ink)';
   const span = Math.max(1, field.max_value - field.min_value);
   const ratio = (num - field.min_value) / span;
   const isRisk =
     INVERSE_RISK_KEYS.has(field.key) ||
-    /风险|警觉|危险|嫌疑|压力|污染|暴露/.test(field.label);
+    /风险|警觉|危险|嫌疑|压力|污染|暴露|凶险/.test(field.label);
   if (isRisk) {
-    if (ratio >= 0.7) return '#F07B84';
-    if (ratio >= 0.45) return '#EE9F62';
-    if (ratio >= 0.25) return '#EAC86B';
-    return '#6ED49B';
+    if (ratio >= 0.7) return 'var(--nc-cv-red)';
+    if (ratio >= 0.45) return 'var(--nc-cv-orange)';
+    if (ratio >= 0.25) return 'var(--nc-cv-yellow)';
+    return 'var(--nc-cv-green)';
   }
-  if (ratio >= 0.65) return '#6ED49B';
-  if (ratio >= 0.35) return '#EAC86B';
-  return '#F07B84';
+  if (ratio >= 0.65) return 'var(--nc-cv-green)';
+  if (ratio >= 0.35) return 'var(--nc-cv-yellow)';
+  return 'var(--nc-cv-red)';
 }
 
 export function playerPrimaryFields(

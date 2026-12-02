@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -113,6 +114,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -145,6 +147,9 @@ import com.novelchat.ui.theme.Hairline
 import com.novelchat.ui.theme.InkMuted
 import com.novelchat.ui.theme.InkPrimary
 import com.novelchat.ui.theme.InkSecondary
+import com.novelchat.ui.theme.LocalAppearanceController
+import com.novelchat.ui.theme.LocalAppearancePreferences
+import com.novelchat.ui.theme.LocalNovelColors
 import com.novelchat.ui.theme.MistSecondary
 import com.novelchat.ui.theme.NovelFieldShape
 import com.novelchat.ui.theme.ObsidianCanvas
@@ -357,6 +362,15 @@ fun ChatScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = ObsidianCanvas),
                 actions = {
+                    val appearanceController = LocalAppearanceController.current
+                    IconButton(onClick = { appearanceController.onOpenSheet() }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Palette,
+                            contentDescription = "外观与主题配色",
+                            tint = AmberPrimary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                     IconButton(
                         onClick = onWorldbook,
                         enabled = !state.isStreaming
@@ -389,9 +403,14 @@ fun ChatScreen(
                             containerColor = SurfaceHigh
                         ) {
                             DropdownMenuItem(
+                                text = { Text("外观与主题配色", color = InkPrimary) },
+                                onClick = { showMenu = false; appearanceController.onOpenSheet() },
+                                leadingIcon = { Icon(Icons.Outlined.Palette, null, tint = AmberPrimary) }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("叙事设置", color = InkPrimary) },
                                 onClick = { showMenu = false; showNarrationSettings = true },
-                                leadingIcon = { Icon(Icons.Default.Settings, null, tint = AmberPrimary) }
+                                leadingIcon = { Icon(Icons.Default.Settings, null, tint = InkSecondary) }
                             )
                             DropdownMenuItem(
                                 text = { Text("世界书", color = InkPrimary) },
@@ -487,6 +506,17 @@ fun ChatScreen(
                     }
 
                     // Editorial reading stream
+                    val appearance = LocalAppearancePreferences.current
+                    val effectiveProseFontSize = if (adaptive.isTablet) {
+                        appearance.readingSize.tabletFontSize
+                    } else {
+                        appearance.readingSize.phoneFontSize
+                    }
+                    val effectiveProseLineHeight = if (adaptive.isTablet) {
+                        appearance.readingSize.tabletLineHeight
+                    } else {
+                        appearance.readingSize.phoneLineHeight
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -512,8 +542,9 @@ fun ChatScreen(
                                         message = message,
                                         playerName = state.playerState?.name.orEmpty().ifBlank { "主角" },
                                         regenerationEnabled = !state.isStreaming,
-                                        proseFontSize = adaptive.proseFontSize,
-                                        proseLineHeight = adaptive.proseLineHeight,
+                                        proseFontSize = effectiveProseFontSize,
+                                        proseLineHeight = effectiveProseLineHeight,
+                                        proseFontFamily = appearance.readingFont.fontFamily,
                                         userBubbleMaxWidth = adaptive.userBubbleMaxWidth,
                                         onCopy = { content ->
                                             scope.launch {
@@ -999,20 +1030,20 @@ private fun StoryContextCapsule(
             .animateContentSize(),
         shape = RoundedCornerShape(20.dp),
         color = SurfaceLow,
-        border = BorderStroke(1.dp, Hairline)
+        border = BorderStroke(1.dp, Hairline.copy(alpha = 0.6f))
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Scene header strip
+            // Compact single-row Scene + Protagonist HUD header strip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggleExpanded)
-                    .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
                         .background(AmberContainer),
                     contentAlignment = Alignment.Center
@@ -1021,10 +1052,10 @@ private fun StoryContextCapsule(
                         imageVector = Icons.Default.Place,
                         contentDescription = null,
                         tint = AmberPrimary,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = sceneTitle,
@@ -1034,9 +1065,17 @@ private fun StoryContextCapsule(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (sceneMeta.isNotBlank()) {
+                    val compactSub = if (expanded) {
+                        sceneMeta
+                    } else {
+                        listOfNotNull(
+                            player?.name?.takeIf { it.isNotBlank() },
+                            sceneMeta.takeIf { it.isNotBlank() }
+                        ).joinToString(" · ")
+                    }
+                    if (compactSub.isNotBlank()) {
                         Text(
-                            text = sceneMeta,
+                            text = compactSub,
                             color = InkMuted,
                             fontSize = 11.sp,
                             maxLines = 1,
@@ -1081,7 +1120,7 @@ private fun StoryContextCapsule(
                 }
                 if (npcCards.isNotEmpty()) {
                     TonalBadge(
-                        text = "${npcCards.size} 人在场",
+                        text = "${npcCards.size}人",
                         containerColor = SurfaceBase,
                         contentColor = SageTertiary
                     )
@@ -1094,22 +1133,20 @@ private fun StoryContextCapsule(
                 )
             }
 
-            // Compact protagonist status row inside same capsule
-            player?.let { currentPlayer ->
-                HorizontalDivider(
-                    color = Hairline,
-                    modifier = Modifier.padding(horizontal = 14.dp)
-                )
-                CompactPlayerRow(
-                    player = currentPlayer,
-                    characterFields = characterFields,
-                    onClick = onPlayerClick
-                )
-            }
-
-            // Expandable Goal + Active NPCs drawer
+            // Expandable Protagonist + Goal + Active NPCs drawer (keeps reading viewport tall by default!)
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    player?.let { currentPlayer ->
+                        HorizontalDivider(
+                            color = Hairline.copy(alpha = 0.65f),
+                            modifier = Modifier.padding(horizontal = 14.dp)
+                        )
+                        CompactPlayerRow(
+                            player = currentPlayer,
+                            characterFields = characterFields,
+                            onClick = onPlayerClick
+                        )
+                    }
                     val goal = player?.let {
                         PlayerCardPolicy.currentGoal(it, storyState.pendingEvents)
                     }.orEmpty()
@@ -1907,6 +1944,7 @@ private fun MessageBubble(
     regenerationEnabled: Boolean,
     proseFontSize: TextUnit = 16.sp,
     proseLineHeight: TextUnit = 27.sp,
+    proseFontFamily: FontFamily = FontFamily.SansSerif,
     userBubbleMaxWidth: Dp = 310.dp,
     onCopy: (String) -> Unit,
     onEdit: (ChatMessageItem) -> Unit,
@@ -1928,6 +1966,7 @@ private fun MessageBubble(
             regenerationEnabled = regenerationEnabled,
             proseFontSize = proseFontSize,
             proseLineHeight = proseLineHeight,
+            proseFontFamily = proseFontFamily,
             onRegenerate = onRegenerate
         )
     }
@@ -2005,6 +2044,7 @@ private fun NarrativeMessage(
     regenerationEnabled: Boolean,
     proseFontSize: TextUnit = 16.sp,
     proseLineHeight: TextUnit = 27.sp,
+    proseFontFamily: FontFamily = FontFamily.SansSerif,
     onRegenerate: (ChatMessageItem) -> Unit
 ) {
     Column(
@@ -2060,6 +2100,7 @@ private fun NarrativeMessage(
                 Text(
                     text = message.content,
                     color = InkPrimary,
+                    fontFamily = proseFontFamily,
                     fontSize = proseFontSize,
                     lineHeight = proseLineHeight,
                     letterSpacing = 0.2.sp
@@ -2174,13 +2215,15 @@ private fun InputBar(
         }
 
         // Gemini-inspired unified pill composer
+        val isDark = LocalNovelColors.current.isDark
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = SurfaceHigh,
-            border = BorderStroke(1.dp, Hairline)
+            shape = RoundedCornerShape(28.dp),
+            color = if (isDark) SurfaceHigh else SurfaceBase,
+            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.65f)),
+            shadowElevation = if (isDark) 0.dp else 4.dp
         ) {
             Row(
                 modifier = Modifier
@@ -2526,6 +2569,7 @@ private fun compactFieldValue(field: CharacterFieldDisplay): String {
     return CharacterFieldPolicy.formatValue(field.definition, field.rawValue, compact = true)
 }
 
+@Composable
 private fun characterFieldColor(field: CharacterFieldDisplay): Color {
     val def = field.definition
     if (def.valueType != CharacterFieldDefinition.TYPE_NUMBER) {
@@ -2605,12 +2649,14 @@ private fun DetailTextBlock(label: String, value: String) {
 
 private fun formatFavor(favor: Int): String = if (favor >= 0) "+$favor" else favor.toString()
 
+@Composable
 private fun favorColor(value: Int): Color = when {
     value > 0 -> BarPositive
     value < 0 -> BarNegative
     else -> InkSecondary
 }
 
+@Composable
 private fun trustColor(value: Int?): Color = when {
     value == null -> InkSecondary
     value >= 70 -> SageTertiary
@@ -2618,12 +2664,14 @@ private fun trustColor(value: Int?): Color = when {
     else -> CvYellow
 }
 
+@Composable
 private fun healthColor(value: String): Color = when {
     value.contains("濒死") || value.contains("重伤") -> CvRed
     value.contains("轻伤") || value.contains("不适") -> CvYellow
     else -> BarPositive
 }
 
+@Composable
 private fun fatigueColor(value: String): Color = when {
     value.contains("重度") -> CvRed
     value.contains("中度") -> CvOrange
@@ -2631,6 +2679,7 @@ private fun fatigueColor(value: String): Color = when {
     else -> BarPositive
 }
 
+@Composable
 private fun riskColor(value: Int): Color = when {
     value >= 80 -> CvRed
     value >= 50 -> CvOrange
@@ -2638,6 +2687,7 @@ private fun riskColor(value: Int): Color = when {
     else -> CvGreen
 }
 
+@Composable
 private fun stressColor(value: String): Color = when {
     value.contains("高") || value.contains("紧张") || value.contains("崩") -> CvRed
     value.contains("中") || value.contains("焦") || value.contains("累") -> CvYellow

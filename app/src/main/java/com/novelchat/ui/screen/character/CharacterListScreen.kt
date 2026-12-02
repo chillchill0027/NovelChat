@@ -16,14 +16,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -35,7 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,10 +65,13 @@ import com.novelchat.ui.theme.OnSageContainer
 import com.novelchat.ui.theme.SageContainer
 import com.novelchat.ui.theme.SageTertiary
 import com.novelchat.ui.theme.SectionOverline
+import com.novelchat.ui.theme.SegmentedPillOption
+import com.novelchat.ui.theme.SegmentedPillTrack
 import com.novelchat.ui.theme.SurfaceBase
 import com.novelchat.ui.theme.SurfaceHigh
 import com.novelchat.ui.theme.SurfaceLow
 import com.novelchat.ui.theme.TonalBadge
+import com.novelchat.ui.theme.novelTextFieldColors
 import com.novelchat.ui.theme.rememberAdaptiveSpec
 import com.novelchat.ui.viewmodel.CharacterViewModel
 import com.novelchat.ui.viewmodel.NpcCardPolicy
@@ -82,6 +91,8 @@ fun CharacterListScreen(
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val adaptive = rememberAdaptiveSpec()
+    var searchQuery by remember { mutableStateOf("") }
+    var activeOnly by remember { mutableStateOf(false) }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
@@ -117,140 +128,216 @@ fun CharacterListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            val trimmed = searchQuery.trim().lowercase()
+            val matchesCard: (CharacterCard) -> Boolean = { card ->
+                trimmed.isEmpty() ||
+                    card.name.lowercase().contains(trimmed) ||
+                    card.occupation.lowercase().contains(trimmed) ||
+                    card.race.lowercase().contains(trimmed) ||
+                    card.personality.lowercase().contains(trimmed) ||
+                    card.background.lowercase().contains(trimmed) ||
+                    card.appearance.lowercase().contains(trimmed)
+            }
+            val filteredActive = state.activeCharacters.filter(matchesCard)
+            val filteredPool = if (activeOnly) emptyList() else state.poolCharacters.filter(matchesCard)
+            val totalCount = state.activeCharacters.size + state.poolCharacters.size
             val columns = adaptive.cardGridColumns
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = adaptive.horizontalPadding),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 36.dp)
-            ) {
-                if (state.activeCharacters.isNotEmpty()) {
-                    item {
-                        SectionOverline(
-                            title = "活跃角色",
-                            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
-                            trailing = {
-                                TonalBadge(
-                                    text = "${state.activeCharacters.size} 位",
-                                    containerColor = SurfaceLow,
-                                    contentColor = InkMuted
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (totalCount > 0) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = adaptive.horizontalPadding)
+                            .padding(top = 4.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("搜索角色姓名、身份或背景...", fontSize = 14.sp) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = InkMuted,
+                                    modifier = Modifier.size(19.dp)
                                 )
-                            }
-                        )
-                    }
-                    if (columns > 1) {
-                        val rows = state.activeCharacters.chunked(columns)
-                        itemsIndexed(
-                            items = rows,
-                            key = { rowIdx, row -> "active-row-$rowIdx-${row.firstOrNull()?.name.orEmpty()}" }
-                        ) { _, rowItems ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                rowItems.forEach { card ->
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        CharacterCardItem(
-                                            card = card,
-                                            playerName = state.playerName,
-                                            onClick = { onCharacterClick(card) }
+                            },
+                            trailingIcon = if (searchQuery.isNotBlank()) {
+                                {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "清空搜索",
+                                            tint = InkMuted,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
-                                repeat(columns - rowItems.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
+                            } else null,
+                            singleLine = true,
+                            shape = CircleShape,
+                            colors = novelTextFieldColors(containerColor = SurfaceLow)
+                        )
+                        if (state.poolCharacters.isNotEmpty()) {
+                            SegmentedPillTrack {
+                                SegmentedPillOption(
+                                    label = "全部 ($totalCount)",
+                                    selected = !activeOnly,
+                                    onClick = { activeOnly = false },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                SegmentedPillOption(
+                                    label = "在场角色 (${state.activeCharacters.size})",
+                                    selected = activeOnly,
+                                    onClick = { activeOnly = true },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                        }
-                    } else {
-                        itemsIndexed(
-                            items = state.activeCharacters,
-                            key = { index, card -> "active-${card.id.ifBlank { card.name }}-$index" }
-                        ) { _, card ->
-                            CharacterCardItem(
-                                card = card,
-                                playerName = state.playerName,
-                                onClick = { onCharacterClick(card) }
-                            )
                         }
                     }
                 }
 
-                if (state.poolCharacters.isNotEmpty()) {
-                    item {
-                        SectionOverline(
-                            title = "待机角色",
-                            modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
-                            trailing = {
-                                TonalBadge(
-                                    text = "${state.poolCharacters.size} 位",
-                                    containerColor = SurfaceLow,
-                                    contentColor = InkMuted
-                                )
-                            }
-                        )
-                    }
-                    if (columns > 1) {
-                        val rows = state.poolCharacters.chunked(columns)
-                        itemsIndexed(
-                            items = rows,
-                            key = { rowIdx, row -> "pool-row-$rowIdx-${row.firstOrNull()?.name.orEmpty()}" }
-                        ) { _, rowItems ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                rowItems.forEach { card ->
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        CharacterCardItem(
-                                            card = card,
-                                            playerName = state.playerName,
-                                            onClick = { onCharacterClick(card) },
-                                            dimmed = true
-                                        )
-                                    }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = adaptive.horizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 36.dp)
+                ) {
+                    if (filteredActive.isNotEmpty()) {
+                        item {
+                            SectionOverline(
+                                title = "活跃角色",
+                                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                                trailing = {
+                                    TonalBadge(
+                                        text = "${filteredActive.size} 位",
+                                        containerColor = SurfaceLow,
+                                        contentColor = InkMuted
+                                    )
                                 }
-                                repeat(columns - rowItems.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    } else {
-                        itemsIndexed(
-                            items = state.poolCharacters,
-                            key = { index, card -> "pool-${card.id.ifBlank { card.name }}-$index" }
-                        ) { _, card ->
-                            CharacterCardItem(
-                                card = card,
-                                playerName = state.playerName,
-                                onClick = { onCharacterClick(card) },
-                                dimmed = true
                             )
                         }
-                    }
-                }
-
-                if (state.isLoading) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = AmberPrimary, strokeWidth = 2.5.dp)
+                        if (columns > 1) {
+                            val rows = filteredActive.chunked(columns)
+                            itemsIndexed(
+                                items = rows,
+                                key = { rowIdx, row -> "active-row-$rowIdx-${row.firstOrNull()?.name.orEmpty()}" }
+                            ) { _, rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    rowItems.forEach { card ->
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            CharacterCardItem(
+                                                card = card,
+                                                playerName = state.playerName,
+                                                onClick = { onCharacterClick(card) }
+                                            )
+                                        }
+                                    }
+                                    repeat(columns - rowItems.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            itemsIndexed(
+                                items = filteredActive,
+                                key = { index, card -> "active-${card.id.ifBlank { card.name }}-$index" }
+                            ) { _, card ->
+                                CharacterCardItem(
+                                    card = card,
+                                    playerName = state.playerName,
+                                    onClick = { onCharacterClick(card) }
+                                )
+                            }
                         }
                     }
-                } else if (state.activeCharacters.isEmpty() && state.poolCharacters.isEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("暂无已出场角色", color = InkSecondary, fontSize = 14.sp)
+
+                    if (filteredPool.isNotEmpty()) {
+                        item {
+                            SectionOverline(
+                                title = "待机角色",
+                                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+                                trailing = {
+                                    TonalBadge(
+                                        text = "${filteredPool.size} 位",
+                                        containerColor = SurfaceLow,
+                                        contentColor = InkMuted
+                                    )
+                                }
+                            )
+                        }
+                        if (columns > 1) {
+                            val rows = filteredPool.chunked(columns)
+                            itemsIndexed(
+                                items = rows,
+                                key = { rowIdx, row -> "pool-row-$rowIdx-${row.firstOrNull()?.name.orEmpty()}" }
+                            ) { _, rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    rowItems.forEach { card ->
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            CharacterCardItem(
+                                                card = card,
+                                                playerName = state.playerName,
+                                                onClick = { onCharacterClick(card) },
+                                                dimmed = true
+                                            )
+                                        }
+                                    }
+                                    repeat(columns - rowItems.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            itemsIndexed(
+                                items = filteredPool,
+                                key = { index, card -> "pool-${card.id.ifBlank { card.name }}-$index" }
+                            ) { _, card ->
+                                CharacterCardItem(
+                                    card = card,
+                                    playerName = state.playerName,
+                                    onClick = { onCharacterClick(card) },
+                                    dimmed = true
+                                )
+                            }
+                        }
+                    }
+
+                    if (state.isLoading) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(40.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = AmberPrimary, strokeWidth = 2.5.dp)
+                            }
+                        }
+                    } else if (filteredActive.isEmpty() && filteredPool.isEmpty()) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(40.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (searchQuery.isNotBlank()) "未找到匹配“$searchQuery”的角色" else "暂无已出场角色",
+                                    color = InkSecondary,
+                                    fontSize = 14.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -281,7 +368,7 @@ private fun CharacterCardItem(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = if (dimmed) SurfaceLow else SurfaceBase,
-        border = BorderStroke(1.dp, Hairline)
+        border = BorderStroke(1.dp, Hairline.copy(alpha = 0.55f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),

@@ -2,6 +2,7 @@ package com.novelchat.ui.screen.welcome
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,7 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,17 +45,24 @@ import androidx.compose.ui.unit.sp
 import com.novelchat.ui.theme.AmberContainer
 import com.novelchat.ui.theme.AmberPrimary
 import com.novelchat.ui.theme.CenteredAdaptiveBox
+import com.novelchat.ui.theme.ChromeThemeSwatch
+import com.novelchat.ui.theme.CuratedThemePresets
 import com.novelchat.ui.theme.Hairline
 import com.novelchat.ui.theme.InkMuted
 import com.novelchat.ui.theme.InkPrimary
 import com.novelchat.ui.theme.InkSecondary
+import com.novelchat.ui.theme.LocalAppearanceController
+import com.novelchat.ui.theme.LocalAppearancePreferences
 import com.novelchat.ui.theme.MistContainer
 import com.novelchat.ui.theme.MistSecondary
 import com.novelchat.ui.theme.ObsidianCanvas
+import com.novelchat.ui.theme.OnAmberContainer
 import com.novelchat.ui.theme.PrimaryPillButton
 import com.novelchat.ui.theme.SageContainer
 import com.novelchat.ui.theme.SageTertiary
+import com.novelchat.ui.theme.SurfaceBase
 import com.novelchat.ui.theme.SurfaceLow
+import com.novelchat.ui.theme.TonalBadge
 import com.novelchat.ui.theme.rememberAdaptiveSpec
 
 @Composable
@@ -59,6 +70,8 @@ fun WelcomeScreen(
     onApiSetup: () -> Unit
 ) {
     val adaptive = rememberAdaptiveSpec()
+    val appearance = LocalAppearancePreferences.current
+    val appearanceController = LocalAppearanceController.current
     val brandColumn: @Composable (Alignment.Horizontal) -> Unit = { alignment ->
         Column(horizontalAlignment = alignment) {
             Surface(
@@ -76,13 +89,19 @@ fun WelcomeScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(16.dp))
+            TonalBadge(
+                text = "NovelChat 2.2 · 多彩沉浸阅读",
+                containerColor = AmberContainer,
+                contentColor = OnAmberContainer
+            )
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = "NovelChat",
                 color = InkPrimary,
                 fontSize = 36.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.5).sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.6).sp
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -168,46 +187,94 @@ fun WelcomeScreen(
                 )
             )
             .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center
+            .navigationBarsPadding()
     ) {
-        if (adaptive.isTwoColumnDetail) {
-            CenteredAdaptiveBox(maxWidth = 980.dp) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 36.dp, vertical = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(48.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        // Quick floating theme swatch capsule at top-end
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = CircleShape,
+            color = SurfaceBase.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.65f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                CuratedThemePresets.forEach { preset ->
+                    ChromeThemeSwatch(
+                        canvasColor = preset.colors.canvas,
+                        containerColor = preset.colors.primaryContainer,
+                        primaryColor = preset.colors.primary,
+                        selected = appearance.preset == preset.id,
+                        size = 26.dp,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                appearanceController.onUpdate(appearance.copy(preset = preset.id))
+                            }
+                    )
+                }
+                IconButton(
+                    onClick = { appearanceController.onOpenSheet() },
+                    modifier = Modifier.size(28.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(0.95f),
-                        verticalArrangement = Arrangement.spacedBy(28.dp)
-                    ) {
-                        brandColumn(Alignment.Start)
-                        ctaBlock()
-                    }
-                    Box(modifier = Modifier.weight(1.05f)) {
-                        valueCard()
-                    }
+                    Icon(
+                        imageVector = Icons.Outlined.Palette,
+                        contentDescription = "自定义配色与排版",
+                        tint = AmberPrimary,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
             }
-        } else {
-            CenteredAdaptiveBox(maxWidth = 540.dp) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(Modifier.weight(0.9f))
-                    brandColumn(Alignment.CenterHorizontally)
-                    Spacer(Modifier.height(36.dp))
-                    valueCard()
-                    Spacer(Modifier.weight(1.1f))
-                    Spacer(Modifier.height(28.dp))
-                    ctaBlock()
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (adaptive.isTwoColumnDetail) {
+                CenteredAdaptiveBox(maxWidth = 980.dp) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 36.dp, vertical = 28.dp),
+                        horizontalArrangement = Arrangement.spacedBy(48.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(0.95f),
+                            verticalArrangement = Arrangement.spacedBy(28.dp)
+                        ) {
+                            brandColumn(Alignment.Start)
+                            ctaBlock()
+                        }
+                        Box(modifier = Modifier.weight(1.05f)) {
+                            valueCard()
+                        }
+                    }
+                }
+            } else {
+                CenteredAdaptiveBox(maxWidth = 540.dp) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Spacer(Modifier.weight(0.7f))
+                        brandColumn(Alignment.CenterHorizontally)
+                        Spacer(Modifier.height(30.dp))
+                        valueCard()
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(24.dp))
+                        ctaBlock()
+                    }
                 }
             }
         }

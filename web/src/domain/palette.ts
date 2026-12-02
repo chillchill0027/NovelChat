@@ -4,12 +4,12 @@ export interface AvatarPalette {
 }
 
 export const AVATAR_PALETTES: AvatarPalette[] = [
-  { bg: '#352B19', fg: '#F0CE86' }, // Warm Amber
-  { bg: '#19322D', fg: '#84D9C0' }, // Soft Jade
-  { bg: '#232A40', fg: '#AEBEF0' }, // Dusk Periwinkle
-  { bg: '#34222D', fg: '#E8A4C4' }, // Dusty Rose
-  { bg: '#2D253C', fg: '#CBB0F5' }, // Muted Lavender
-  { bg: '#222F3A', fg: '#8CC5EA' }, // Mist Slate Blue
+  { bg: 'var(--nc-avatar-0-bg)', fg: 'var(--nc-avatar-0-fg)' },
+  { bg: 'var(--nc-avatar-1-bg)', fg: 'var(--nc-avatar-1-fg)' },
+  { bg: 'var(--nc-avatar-2-bg)', fg: 'var(--nc-avatar-2-fg)' },
+  { bg: 'var(--nc-avatar-3-bg)', fg: 'var(--nc-avatar-3-fg)' },
+  { bg: 'var(--nc-avatar-4-bg)', fg: 'var(--nc-avatar-4-fg)' },
+  { bg: 'var(--nc-avatar-5-bg)', fg: 'var(--nc-avatar-5-fg)' },
 ];
 
 export function avatarPaletteFor(seed: string): AvatarPalette {
@@ -24,17 +24,17 @@ export function avatarPaletteFor(seed: string): AvatarPalette {
 }
 
 export function favorColor(favor: number): string {
-  if (favor >= 40) return '#6ED49B';
-  if (favor >= 10) return '#7AD0B8';
-  if (favor <= -20) return '#F07B84';
-  if (favor < 0) return '#EE9F62';
-  return '#A0A8B6';
+  if (favor >= 40) return 'var(--nc-cv-green)';
+  if (favor >= 10) return 'var(--nc-tertiary)';
+  if (favor <= -20) return 'var(--nc-cv-red)';
+  if (favor < 0) return 'var(--nc-cv-orange)';
+  return 'var(--nc-ink-2)';
 }
 
 export function trustColor(trust: number): string {
-  if (trust >= 60) return '#6ED49B';
-  if (trust >= 25) return '#E7C278';
-  return '#A0A8B6';
+  if (trust >= 60) return 'var(--nc-cv-green)';
+  if (trust >= 25) return 'var(--nc-primary)';
+  return 'var(--nc-ink-2)';
 }
 
 export function formatFavor(favor: number): string {
@@ -47,14 +47,14 @@ export function rankColor(rank: string): string {
     case 'S':
     case 'SS':
     case 'SSS':
-      return '#EBC86E';
+      return 'var(--nc-primary)';
     case 'B':
-      return '#C29EF8';
+      return 'var(--nc-secondary)';
     case 'C':
-      return '#7CB4F8';
+      return 'var(--nc-tertiary)';
     case 'D':
-      return '#7AD0B8';
+      return 'var(--nc-cv-green)';
     default:
-      return '#A3B0BE';
+      return 'var(--nc-ink-2)';
   }
 }

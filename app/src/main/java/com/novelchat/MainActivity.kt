@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,10 +37,15 @@ import com.novelchat.ui.screen.welcome.StoryImportScreen
 import com.novelchat.ui.screen.welcome.WelcomeScreen
 import com.novelchat.ui.screen.welcome.WelcomeViewModel
 import com.novelchat.ui.screen.worldbook.WorldbookScreen
+import com.novelchat.ui.theme.AppearanceBottomSheet
+import com.novelchat.ui.theme.AppearanceController
+import com.novelchat.ui.theme.AppearancePreferences
 import com.novelchat.ui.theme.NovelChatTheme
 import com.novelchat.ui.theme.DarkBg
 import com.novelchat.ui.theme.PrimaryPink
+import com.novelchat.ui.theme.resolveNovelColors
 import com.novelchat.ui.viewmodel.*
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +57,53 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
-        setContent { NovelChatTheme { NovelChatNavGraph() } }
+        val settingsRepo = (application as NovelChatApp).settingsRepository
+        setContent {
+            val appearance by settingsRepo.appearancePreferences.collectAsState(
+                initial = AppearancePreferences()
+            )
+            val coroutineScope = rememberCoroutineScope()
+            var showAppearanceSheet by remember { mutableStateOf(false) }
+            val systemDark = isSystemInDarkTheme()
+            val resolvedIsDark = resolveNovelColors(appearance, systemDark).isDark
+
+            LaunchedEffect(resolvedIsDark) {
+                val style = if (resolvedIsDark) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+
+            val updateAppearance: (AppearancePreferences) -> Unit = remember(settingsRepo) {
+                { updated ->
+                    coroutineScope.launch {
+                        settingsRepo.saveAppearancePreferences(updated)
+                    }
+                }
+            }
+
+            NovelChatTheme(
+                appearance = appearance,
+                appearanceController = AppearanceController(
+                    onUpdate = updateAppearance,
+                    onOpenSheet = { showAppearanceSheet = true }
+                )
+            ) {
+                NovelChatNavGraph()
+                if (showAppearanceSheet) {
+                    AppearanceBottomSheet(
+                        appearance = appearance,
+                        onUpdate = updateAppearance,
+                        onDismiss = { showAppearanceSheet = false }
+                    )
+                }
+            }
+        }
     }
 }
 

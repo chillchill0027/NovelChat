@@ -1,49 +1,112 @@
 @import "tailwindcss";
 
 /* ==========================================================================
- * Material 3 Expressive Editorial Dark Palette — "Midnight Ink & Warm Lamp"
- * Identical tokens to Android NovelChat 2.0.0 Color.kt for OLED reading.
+ * NovelChat Dynamic Theme System — Google M3 Expressive × Apple HIG
+ * Supports 5 curated themes + Chrome-style Custom Seed Color (Light/Dark/System)
  * ========================================================================== */
+@theme inline {
+  --color-canvas: var(--nc-canvas);
+  --color-surface-lowest: var(--nc-surface-lowest);
+  --color-surface-low: var(--nc-surface-low);
+  --color-surface: var(--nc-surface);
+  --color-surface-high: var(--nc-surface-high);
+  --color-surface-highest: var(--nc-surface-highest);
+
+  --color-accent: var(--nc-primary);
+  --color-on-accent: var(--nc-on-primary);
+  --color-accent-soft: var(--nc-primary-container);
+  --color-on-accent-soft: var(--nc-on-primary-container);
+
+  --color-mist: var(--nc-secondary);
+  --color-on-mist: var(--nc-on-secondary);
+  --color-mist-soft: var(--nc-secondary-container);
+  --color-on-mist-soft: var(--nc-on-secondary-container);
+
+  --color-sage: var(--nc-tertiary);
+  --color-on-sage: var(--nc-on-tertiary);
+  --color-sage-soft: var(--nc-tertiary-container);
+  --color-on-sage-soft: var(--nc-on-tertiary-container);
+
+  --color-ink: var(--nc-ink);
+  --color-ink-2: var(--nc-ink-2);
+  --color-ink-3: var(--nc-ink-3);
+  --color-hairline: var(--nc-hairline);
+
+  --color-bubble: var(--nc-bubble);
+  --color-bubble-border: var(--nc-bubble-border);
+  --color-prose-rule: var(--nc-prose-rule);
+
+  --color-cv-green: var(--nc-cv-green);
+  --color-cv-yellow: var(--nc-cv-yellow);
+  --color-cv-orange: var(--nc-cv-orange);
+  --color-danger: var(--nc-cv-red);
+  --color-danger-soft: var(--nc-error-container);
+  --color-on-danger-soft: var(--nc-on-error-container);
+}
+
 :root {
   color-scheme: dark;
 
-  --obsidian: #0E1014;
-  --surface-lowest: #090B0E;
-  --surface-low: #15181F;
-  --surface-base: #1B1F28;
-  --surface-high: #232834;
-  --surface-highest: #2D3342;
+  --nc-canvas: #0E1014;
+  --nc-surface-lowest: #090B0E;
+  --nc-surface-low: #15181F;
+  --nc-surface: #1B1F28;
+  --nc-surface-high: #232834;
+  --nc-surface-highest: #2D3342;
 
-  --amber: #E7C278;
-  --on-amber: #231904;
-  --amber-container: #362B16;
-  --on-amber-container: #FBE2AC;
+  --nc-primary: #E7C278;
+  --nc-on-primary: #231904;
+  --nc-primary-container: #362B16;
+  --nc-on-primary-container: #FBE2AC;
 
-  --mist: #B5C1E3;
-  --on-mist: #1B2338;
-  --mist-container: #252B3D;
-  --on-mist-container: #DCE4FA;
+  --nc-secondary: #B5C1E3;
+  --nc-on-secondary: #1B2338;
+  --nc-secondary-container: #252B3D;
+  --nc-on-secondary-container: #DCE4FA;
 
-  --sage: #7AD0B8;
-  --on-sage: #0A2720;
-  --sage-container: #17332C;
-  --on-sage-container: #B6F0DF;
+  --nc-tertiary: #7AD0B8;
+  --nc-on-tertiary: #0A2720;
+  --nc-tertiary-container: #17332C;
+  --nc-on-tertiary-container: #B6F0DF;
 
-  --ink-primary: #ECEAE4;
-  --ink-secondary: #A0A8B6;
-  --ink-muted: #6E7686;
-  --hairline: #292F3C;
+  --nc-ink: #ECEAE4;
+  --nc-ink-2: #A0A8B6;
+  --nc-ink-3: #6E7686;
+  --nc-hairline: #292F3C;
 
-  --user-bubble: #222A3A;
-  --user-bubble-border: #333F56;
-  --prose-rule: #54472C;
+  --nc-bubble: #222A3A;
+  --nc-bubble-border: #333F56;
+  --nc-prose-rule: #54472C;
 
-  --cv-green: #6ED49B;
-  --cv-yellow: #EAC86B;
-  --cv-orange: #EE9F62;
-  --cv-red: #F07B84;
-  --error-container: #3B1B20;
-  --on-error-container: #FFD9DC;
+  --nc-cv-green: #6ED49B;
+  --nc-cv-yellow: #EAC86B;
+  --nc-cv-orange: #EE9F62;
+  --nc-cv-red: #F07B84;
+  --nc-error-container: #3B1B20;
+  --nc-on-error-container: #FFD9DC;
+
+  --nc-glass: rgba(14, 16, 20, 0.82);
+  --nc-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --nc-elevated-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+
+  --nc-avatar-0-bg: #352B19;
+  --nc-avatar-0-fg: #F0CE86;
+  --nc-avatar-1-bg: #19322D;
+  --nc-avatar-1-fg: #84D9C0;
+  --nc-avatar-2-bg: #232A40;
+  --nc-avatar-2-fg: #AEBEF0;
+  --nc-avatar-3-bg: #34222D;
+  --nc-avatar-3-fg: #E8A4C4;
+  --nc-avatar-4-bg: #2D253C;
+  --nc-avatar-4-fg: #CBB0F5;
+  --nc-avatar-5-bg: #222F3A;
+  --nc-avatar-5-fg: #8CC5EA;
+
+  --nc-prose-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "MiSans", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --nc-prose-size: 16.5px;
+  --nc-prose-lh: 29px;
+  --nc-prose-size-lg: 17px;
+  --nc-prose-lh-lg: 30px;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -57,17 +120,49 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: var(--obsidian);
-  color: var(--ink-primary);
+  background-color: var(--nc-canvas);
+  color: var(--nc-ink);
   font-family:
     -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
     "MiSans", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
-/* Custom subtle scrollbars for dark OLED reading */
+/* Apple-style translucent frosted navigation bars */
+.glass-bar {
+  background-color: var(--nc-glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Subtle surface depth (shadow on light themes, quiet tonal separation on dark) */
+.nc-card {
+  box-shadow: var(--nc-card-shadow);
+}
+
+.nc-elevated {
+  box-shadow: var(--nc-elevated-shadow);
+}
+
+/* Long-form prose typography controlled by Appearance settings */
+.nc-prose {
+  font-family: var(--nc-prose-font);
+  font-size: var(--nc-prose-size);
+  line-height: var(--nc-prose-lh);
+  letter-spacing: 0.012em;
+}
+
+@media (min-width: 840px) {
+  .nc-prose {
+    font-size: var(--nc-prose-size-lg);
+    line-height: var(--nc-prose-lh-lg);
+  }
+}
+
+/* Theme-adaptive subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -78,12 +173,12 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2D3342;
+  background: color-mix(in srgb, var(--nc-ink-3) 38%, transparent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3E4659;
+  background: color-mix(in srgb, var(--nc-ink-3) 62%, transparent);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -108,7 +203,31 @@ body,
 
 @keyframes pulseCursor {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
+  50% { opacity: 0.22; }
+}
+
+@keyframes ncFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ncSheetUp {
+  from {
+    opacity: 0.9;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-nc-fade {
+  animation: ncFadeIn 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.animate-nc-sheet {
+  animation: ncSheetUp 180ms cubic-bezier(0.2, 0.85, 0.25, 1);
 }
 
 .streaming-cursor {
@@ -117,7 +236,7 @@ body,
   height: 1.05em;
   vertical-align: -0.12em;
   margin-left: 2px;
-  background-color: var(--amber);
+  background-color: var(--nc-primary);
   border-radius: 1px;
   animation: pulseCursor 1s ease-in-out infinite;
 }

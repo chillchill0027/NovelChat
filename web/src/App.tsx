@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createDefaultStory } from './domain/defaultStories';
+import { applyAppearanceToDocument } from './domain/theme';
 import { requestPersistentStorage } from './storage/db';
-import { defaultSettings, loadSettings } from './storage/settingsStore';
+import { defaultSettings, loadSettings, saveSettings } from './storage/settingsStore';
 import { getStory, listStories, saveStory } from './storage/storyRepository';
-import type { AppSettings, StoryMeta, StoryRecord } from './types/models';
+import type { AppearanceSettings, AppSettings, StoryMeta, StoryRecord } from './types/models';
+import { AppearanceSheet } from './ui/components/AppearanceSheet';
 import { ApiSetupScreen } from './ui/screens/ApiSetupScreen';
 import { CharacterListScreen } from './ui/screens/CharacterListScreen';
 import { ChatScreen } from './ui/screens/ChatScreen';
@@ -80,6 +82,7 @@ export function App() {
   const [stories, setStories] = useState<StoryMeta[]>([]);
   const [route, setRoute] = useState<Route>({ name: 'welcome' });
   const [activeRecord, setActiveRecord] = useState<StoryRecord | null>(null);
+  const [appearanceSheetOpen, setAppearanceSheetOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -91,6 +94,25 @@ export function App() {
     const t = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Apply theme CSS variables whenever appearance changes or OS dark mode toggles
+  useEffect(() => {
+    applyAppearanceToDocument(settings.appearance);
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const onChange = () => applyAppearanceToDocument(settings.appearance);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, [settings.appearance]);
+
+  const handleAppearanceChange = useCallback((nextAppearance: AppearanceSettings) => {
+    applyAppearanceToDocument(nextAppearance);
+    setSettings((prev) => {
+      const updated = { ...prev, appearance: nextAppearance };
+      void saveSettings(updated);
+      return updated;
+    });
+  }, []);
 
   const navigate = useCallback((next: Route) => {
     setRoute(next);
@@ -113,6 +135,7 @@ export function App() {
       const [loadedSettings, loadedStories] = await Promise.all([loadSettings(), listStories()]);
       if (!alive) return;
       setSettings(loadedSettings);
+      applyAppearanceToDocument(loadedSettings.appearance);
       setStories(loadedStories);
 
       const fromHash = parseHashRoute(window.location.hash);
@@ -183,7 +206,7 @@ export function App() {
 
   if (!booted) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0E1014] text-sm text-[#A0A8B6]">
+      <div className="flex h-full w-full items-center justify-center bg-canvas text-sm text-ink-2">
         正在载入 NovelChat...
       </div>
     );
@@ -193,7 +216,10 @@ export function App() {
   if (route.name === 'welcome') {
     screen = (
       <WelcomeScreen
+        appearance={settings.appearance}
         hasExistingStories={stories.length > 0}
+        onAppearanceChange={handleAppearanceChange}
+        onOpenAppearance={() => setAppearanceSheetOpen(true)}
         onStart={() => navigate({ name: 'setup', returnTo: 'lobby' })}
         onExploreLobby={() => navigate({ name: 'lobby' })}
       />
@@ -203,6 +229,7 @@ export function App() {
       <ApiSetupScreen
         settings={settings}
         canGoBack={settings.setup_completed || stories.length > 0 || route.returnTo === 'chat'}
+        onAppearanceChange={handleAppearanceChange}
         onBack={() => {
           if (route.returnTo === 'chat' && route.storyId) {
             navigate({ name: 'chat', storyId: route.storyId });
@@ -212,7 +239,7 @@ export function App() {
         }}
         onSaved={(next) => {
           setSettings(next);
-          showToast('API 配置已保存');
+          showToast('设置已保存');
           if (route.returnTo === 'chat' && route.storyId) {
             navigate({ name: 'chat', storyId: route.storyId });
           } else {
@@ -236,6 +263,7 @@ export function App() {
           navigate({ name: 'chat', storyId: rec.id });
         }}
         onImportStory={() => navigate({ name: 'import' })}
+        onOpenAppearance={() => setAppearanceSheetOpen(true)}
         onOpenSettings={() => navigate({ name: 'setup', returnTo: 'lobby' })}
         onToast={showToast}
       />
@@ -266,6 +294,7 @@ export function App() {
         onOpenCharacters={(selectedName) =>
           navigate({ name: 'characters', storyId: activeRecord.id, selectedName })
         }
+        onOpenAppearance={() => setAppearanceSheetOpen(true)}
         onOpenApiSetup={() =>
           navigate({ name: 'setup', returnTo: 'chat', storyId: activeRecord.id })
         }
@@ -292,11 +321,19 @@ export function App() {
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[#0E1014]">
+    <div className="h-full w-full overflow-y-auto bg-canvas text-ink">
       {screen}
+
+      <AppearanceSheet
+        open={appearanceSheetOpen}
+        value={settings.appearance}
+        onChange={handleAppearanceChange}
+        onClose={() => setAppearanceSheetOpen(false)}
+      />
+
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
-          <div className="rounded-full border border-[#292F3C] bg-[#232834]/95 px-4 py-2 text-xs font-medium text-[#ECEAE4] shadow-xl backdrop-blur-sm">
+          <div className="animate-nc-sheet nc-elevated rounded-full border border-hairline/70 bg-surface-high/95 px-4 py-2 text-xs font-medium text-ink backdrop-blur-md">
             {toast}
           </div>
         </div>

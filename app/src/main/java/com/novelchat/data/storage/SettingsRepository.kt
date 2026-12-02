@@ -9,6 +9,12 @@ import com.novelchat.data.model.LengthPreference
 import com.novelchat.data.remote.AiCallStage
 import com.novelchat.data.remote.model.ApiProfile
 import com.novelchat.data.remote.model.ApiStageRoutes
+import com.novelchat.ui.theme.AppearancePreferences
+import com.novelchat.ui.theme.CustomThemeMode
+import com.novelchat.ui.theme.ReadingFont
+import com.novelchat.ui.theme.ReadingSize
+import com.novelchat.ui.theme.ThemeColorMath
+import com.novelchat.ui.theme.ThemePresetId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -36,6 +42,11 @@ class SettingsRepository(private val context: Context) {
         private val API_STAGE_ROUTES = stringPreferencesKey("api_stage_routes")
         private val NARRATION_LENGTH = stringPreferencesKey("narration_length")
         private val NARRATION_CREATIVITY = stringPreferencesKey("narration_creativity")
+        private val THEME_PRESET = stringPreferencesKey("theme_preset")
+        private val THEME_CUSTOM_SEED = stringPreferencesKey("theme_custom_seed")
+        private val THEME_CUSTOM_MODE = stringPreferencesKey("theme_custom_mode")
+        private val READING_FONT = stringPreferencesKey("reading_font")
+        private val READING_SIZE = stringPreferencesKey("reading_size")
     }
 
     // ========== 单配置模式（向后兼容） ==========
@@ -71,6 +82,30 @@ class SettingsRepository(private val context: Context) {
             preferences[NARRATION_CREATIVITY] = creativity.storageKey
         }
     }
+
+    // ========== 外观与阅读主题 ==========
+
+    val appearancePreferences: Flow<AppearancePreferences> = context.dataStore.data.map { prefs ->
+        AppearancePreferences(
+            preset = ThemePresetId.fromStorageKey(prefs[THEME_PRESET]),
+            customSeedHex = ThemeColorMath.normalizeHexColor(prefs[THEME_CUSTOM_SEED] ?: "#1A73E8"),
+            customMode = CustomThemeMode.fromStorageKey(prefs[THEME_CUSTOM_MODE]),
+            readingFont = ReadingFont.fromStorageKey(prefs[READING_FONT]),
+            readingSize = ReadingSize.fromStorageKey(prefs[READING_SIZE])
+        )
+    }.flowOn(Dispatchers.IO)
+
+    suspend fun saveAppearancePreferences(appearance: AppearancePreferences): Unit =
+        withContext(Dispatchers.IO) {
+            val safeSeed = ThemeColorMath.normalizeHexColor(appearance.customSeedHex)
+            context.dataStore.edit { preferences ->
+                preferences[THEME_PRESET] = appearance.preset.storageKey
+                preferences[THEME_CUSTOM_SEED] = safeSeed
+                preferences[THEME_CUSTOM_MODE] = appearance.customMode.storageKey
+                preferences[READING_FONT] = appearance.readingFont.storageKey
+                preferences[READING_SIZE] = appearance.readingSize.storageKey
+            }
+        }
 
     suspend fun saveApiConnection(
         url: String,
